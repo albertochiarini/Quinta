@@ -1,0 +1,32 @@
+Quinta - timer da palco per eventi dal vivo
+================================================
+
+AVVIO
+1. Estrai tutto lo ZIP in una cartella (es. Documenti\Quinta).
+   Non avviarlo direttamente da dentro lo ZIP.
+2. Avvia Quinta.exe. Non serve installare nulla, nemmeno .NET.
+
+Requisiti: Windows 10 o 11 a 64 bit (x64).
+
+DATI
+Eventi salvati automaticamente e stato del timer in onda:
+  %LOCALAPPDATA%\Quinta
+Al primo avvio, se esistono, i dati della versione precedente
+(%LOCALAPPDATA%\StageTimer) vengono copiati qui.
+Per disinstallare basta cancellare la cartella del programma e,
+se vuoi rimuovere anche i dati, la cartella qui sopra.
+
+AVVISI DI WINDOWS
+Quinta non è ancora firmato digitalmente.
+- SmartScreen ("Windows ha protetto il PC"): puoi scegliere
+  "Ulteriori informazioni" > "Esegui comunque" se ti fidi della fonte.
+- Smart App Control: se è attivo, Windows può bloccare Quinta
+  senza possibilità di sblocco per il singolo programma.
+  Non disattivare Smart App Control solo per questo: è difficile
+  riattivarlo. Una versione firmata risolverà il problema.
+
+VERIFICA DEL FILE
+Il file SHA256SUMS.txt pubblicato con la release contiene l'impronta
+SHA256 dello ZIP e di Quinta.exe. In PowerShell:
+  Get-FileHash .\Quinta.exe -Algorithm SHA256
+Il valore deve coincidere con quello pubblicato.

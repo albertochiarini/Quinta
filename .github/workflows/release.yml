@@ -1,0 +1,121 @@
+name: Release
+
+# Crea lo ZIP con l'EXE portatile di Quinta.
+# - Su ogni PR: compila e allega lo ZIP all'esecuzione (Artifacts), senza pubblicare.
+# - Actions > Release > Run workflow, con un numero di versione (es. 1.0.0): crea il tag v1.0.0
+#   e la Release su GitHub con ZIP e SHA256SUMS.txt. Lasciando vuota la versione fa solo la prova.
+# - Anche il push di un tag vX.Y.Z crea la Release.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths:
+      - 'Quinta/**'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versione da pubblicare, es. 1.0.0 (vuoto = solo prova, nessuna Release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Versione
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          $inputVersion = "$env:INPUT_VERSION".Trim().TrimStart('v')
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v'); $publish = 'true'
+          } elseif ($inputVersion) {
+            $version = $inputVersion; $publish = 'true'
+          } else {
+            $version = '0.0.0-dev.' + $env:GITHUB_RUN_NUMBER; $publish = 'false'
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') {
+            throw "Versione non valida: '$version'. Usa il formato 1.0.0"
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "publish=$publish" >> $env:GITHUB_OUTPUT
+          Write-Host "Versione: $version"
+
+      - name: Test automatici
+        run: dotnet test Quinta.Tests -c Release
+
+      - name: Publish EXE portatile (win-x64, self-contained, single-file)
+        run: >
+          dotnet publish Quinta/Quinta.csproj
+          -c Release
+          -p:PublishProfile=win-x64-portable
+          -p:Version=${{ steps.ver.outputs.version }}
+
+      - name: Crea ZIP e SHA256
+        id: zip
+        run: |
+          $version = '${{ steps.ver.outputs.version }}'
+          $name = "Quinta-v$version-win-x64"
+          $stage = "dist/$name"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item publish/win-x64/Quinta.exe $stage/
+          Copy-Item docs/LEGGIMI.txt $stage/
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/$name.zip" -Force
+
+          $exeHash = (Get-FileHash "$stage/Quinta.exe" -Algorithm SHA256).Hash
+          $zipHash = (Get-FileHash "dist/$name.zip" -Algorithm SHA256).Hash
+          @(
+            "$zipHash  $name.zip"
+            "$exeHash  Quinta.exe"
+          ) | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+          $size = [math]::Round((Get-Item "dist/$name.zip").Length / 1MB, 1)
+          Write-Host "ZIP: $size MB"
+          "name=$name" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Pubblica la Release su GitHub
+        if: steps.ver.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $name = '${{ steps.zip.outputs.name }}'
+          $tag = 'v${{ steps.ver.outputs.version }}'
+          $sums = Get-Content dist/SHA256SUMS.txt -Raw
+          $notes = @"
+          EXE portatile per Windows 10/11 x64: estrai lo ZIP e avvia Quinta.exe. Non serve installare .NET.
+
+          L'eseguibile non è ancora firmato digitalmente: con Smart App Control attivo Windows può bloccarlo
+          e SmartScreen può mostrare un avviso. Vedi LEGGIMI.txt nello ZIP.
+
+          Code signing policy: Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+          Vedi https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.md
+
+          SHA256:
+          ``````
+          $sums
+          ``````
+          "@
+          gh release create $tag "dist/$name.zip" dist/SHA256SUMS.txt `
+            --target $env:GITHUB_SHA --title "Quinta $tag" --notes $notes

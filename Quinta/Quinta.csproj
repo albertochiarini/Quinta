@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- Informazioni sul file (Proprietà > Dettagli in Esplora file).
+       La versione viene sovrascritta dal workflow di release con il numero del tag (es. v1.2.0 -> 1.2.0). -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Product>Quinta</Product>
+    <AssemblyTitle>Quinta</AssemblyTitle>
+    <Description>Timer da palco per eventi dal vivo</Description>
+    <Authors>Alberto Chiarini</Authors>
+    <Copyright>Copyright © Alberto Chiarini</Copyright>
+  </PropertyGroup>
+</Project>
