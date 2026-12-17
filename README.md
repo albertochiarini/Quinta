@@ -2,7 +2,7 @@
 
 Timer da palco per eventi dal vivo: un **pannello di regia** per l'operatore e una **finestra di proiezione** per il relatore e il pubblico.
 
-Applicazione desktop Windows (WinForms, .NET 8), completamente offline e senza dipendenze esterne.
+Applicazione desktop Windows (WinForms, .NET 10), completamente offline e senza dipendenze esterne.
 
 ## Funzioni
 
@@ -20,8 +20,8 @@ Applicazione desktop Windows (WinForms, .NET 8), completamente offline e senza d
 ## Requisiti
 
 - Windows 10 o 11, x64
-- Per eseguire: niente con l'EXE portatile delle Release; [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) se compili da sorgente
-- .NET 8 SDK (oppure Visual Studio 2022 con il carico di lavoro *Sviluppo di applicazioni desktop .NET*) per compilare
+- Per eseguire: niente con l'EXE portatile delle Release; [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) se compili da sorgente
+- .NET 10 SDK (oppure Visual Studio con il carico di lavoro *Sviluppo di applicazioni desktop .NET*) per compilare
 
 ## Compilare ed eseguire
 

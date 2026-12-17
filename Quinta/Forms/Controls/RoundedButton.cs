@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using static Quinta.Theme;
 
@@ -8,7 +9,10 @@ internal sealed class RoundedButton : Button
     private bool _hovered;
     private bool _pressed;
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int CornerRadius { get; set; } = 7;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color BorderColor { get; set; } = Color.FromArgb(68, 68, 73);
 
     public RoundedButton()

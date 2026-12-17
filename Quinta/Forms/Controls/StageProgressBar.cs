@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using static Quinta.Theme;
 
@@ -8,20 +9,27 @@ internal sealed class StageProgressBar : Control
     private int _progress;
     private bool _isOvertime;
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Progress
     {
         get => _progress;
         set { _progress = Math.Clamp(value, 0, 1000); Invalidate(); }
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool IsOvertime
     {
         get => _isOvertime;
         set { _isOvertime = value; Invalidate(); }
     }
 
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color TrackColor { get; set; } = ElevatedSurfaceColor;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color ProgressColor { get; set; } = SuccessColor;
+
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Color OvertimeColor { get; set; } = DangerColor;
 
     public StageProgressBar()
