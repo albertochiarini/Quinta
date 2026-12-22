@@ -11,17 +11,16 @@ internal static class EventNameDialog
         using var prompt = new Form
         {
             Text = "Nome evento",
-            ClientSize = new Size(420, 190),
-            MinimumSize = new Size(420, 190),
+            ClientSize = new Size(420, 156),
             StartPosition = FormStartPosition.CenterScreen,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,
             ShowInTaskbar = false,
             BackColor = BackgroundColor,
-            ForeColor = Color.White,
-            AutoScaleMode = AutoScaleMode.Font
+            ForeColor = Color.White
         };
+        prompt.SuspendLayout();
 
         var layout = new TableLayoutPanel
         {
@@ -50,7 +49,10 @@ internal static class EventNameDialog
             Dock = DockStyle.Fill,
             Text = currentName == "Nuovo evento" ? string.Empty : currentName,
             Font = UiFont(10.5f),
-            Margin = new Padding(0, 4, 0, 8)
+            Margin = new Padding(0, 4, 0, 8),
+            BackColor = ElevatedSurfaceColor,
+            ForeColor = Color.White,
+            BorderStyle = BorderStyle.FixedSingle
         };
 
         var buttons = new FlowLayoutPanel
@@ -62,33 +64,13 @@ internal static class EventNameDialog
             Margin = new Padding(0)
         };
 
-        var okButton = new Button
-        {
-            Text = confirmText,
-            Width = 125,
-            Height = 34,
-            DialogResult = DialogResult.OK,
-            Font = UiFont(9.5f, FontStyle.Bold),
-            BackColor = AccentColor,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(6, 0, 0, 0)
-        };
-        okButton.FlatAppearance.BorderSize = 0;
+        var okButton = CreateButton(confirmText, 125, 36, AccentColor);
+        okButton.DialogResult = DialogResult.OK;
+        okButton.Margin = new Padding(6, 0, 0, 0);
 
-        var cancelButton = new Button
-        {
-            Text = "ANNULLA",
-            Width = 100,
-            Height = 34,
-            DialogResult = DialogResult.Cancel,
-            Font = UiFont(9.5f, FontStyle.Bold),
-            BackColor = ButtonColor,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Margin = new Padding(6, 0, 0, 0)
-        };
-        cancelButton.FlatAppearance.BorderSize = 0;
+        var cancelButton = CreateButton("ANNULLA", 100, 36);
+        cancelButton.DialogResult = DialogResult.Cancel;
+        cancelButton.Margin = new Padding(6, 0, 0, 0);
 
         buttons.Controls.Add(okButton);
         buttons.Controls.Add(cancelButton);
@@ -96,6 +78,8 @@ internal static class EventNameDialog
         layout.Controls.Add(nameInput, 0, 1);
         layout.Controls.Add(buttons, 0, 2);
         prompt.Controls.Add(layout);
+        ScaleWithDisplay(prompt);
+        prompt.ResumeLayout(true);
 
         prompt.AcceptButton = okButton;
         prompt.CancelButton = cancelButton;

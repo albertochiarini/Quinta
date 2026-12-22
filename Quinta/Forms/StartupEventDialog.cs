@@ -1,3 +1,5 @@
+using static Quinta.Theme;
+
 namespace Quinta;
 
 internal enum StartupEventChoice
@@ -19,40 +21,57 @@ internal sealed class StartupEventDialog : Form
     /// </param>
     public StartupEventDialog(bool hasAutosave, bool atStartup = true)
     {
+        SuspendLayout();
+
         Text = "Quinta — Evento";
-        Width = 470;
-        Height = 410;
+        ClientSize = new Size(440, 366);
         StartPosition = atStartup ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        BackColor = Color.FromArgb(30, 30, 34);
+        BackColor = BackgroundColor;
         ForeColor = Color.White;
 
-        var layout = new TableLayoutPanel
+        var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(24),
+            Padding = new Padding(18),
             ColumnCount = 1,
-            RowCount = 5
+            RowCount = 3
         };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 55));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 58));
+        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var heading = new Label
         {
             Text = "SELEZIONA EVENTO",
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Font = new Font("Segoe UI", 15, FontStyle.Bold)
+            Margin = new Padding(0),
+            TextAlign = ContentAlignment.TopLeft,
+            Font = UiFont(13.5f, FontStyle.Bold)
         };
 
-        var resume = atStartup
-            ? MakeButton(hasAutosave ? "RIPRENDI EVENTO SALVATO" : "NESSUN EVENTO SALVATO", hasAutosave)
-            : MakeButton("TORNA ALL'EVENTO ATTUALE", true);
+        var actions = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(14),
+            ColumnCount = 1,
+            RowCount = 4,
+            BackColor = SurfaceColor
+        };
+        actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        for (int i = 0; i < 4; i++)
+            actions.RowStyles.Add(new RowStyle(SizeType.Percent, 25));
+
+        // One highlighted action: go on with the event there is, or create one.
+        bool canResume = !atStartup || hasAutosave;
+        var resume = MakeButton(
+            !atStartup ? "TORNA ALL'EVENTO ATTUALE" :
+            hasAutosave ? "RIPRENDI EVENTO SALVATO" : "NESSUN EVENTO SALVATO",
+            primary: canResume);
+        resume.Enabled = canResume;
         resume.Click += (_, _) =>
         {
             if (!atStartup)
@@ -68,7 +87,7 @@ internal sealed class StartupEventDialog : Form
             Close();
         };
 
-        var create = MakeButton("CREA NUOVO EVENTO", true);
+        var create = MakeButton("CREA NUOVO EVENTO", primary: !canResume);
         create.Click += (_, _) =>
         {
             Choice = StartupEventChoice.CreateNew;
@@ -76,7 +95,7 @@ internal sealed class StartupEventDialog : Form
             Close();
         };
 
-        var open = MakeButton("APRI EVENTO JSON…", true);
+        var open = MakeButton("APRI EVENTO JSON…");
         open.Click += (_, _) =>
         {
             using var dialog = new OpenFileDialog
@@ -93,7 +112,7 @@ internal sealed class StartupEventDialog : Form
             Close();
         };
 
-        var exit = MakeButton(atStartup ? "ESCI" : "ESCI DA QUINTA", true);
+        var exit = MakeButton(atStartup ? "ESCI" : "ESCI DA QUINTA");
         exit.Click += (_, _) =>
         {
             if (atStartup)
@@ -108,27 +127,30 @@ internal sealed class StartupEventDialog : Form
             Close();
         };
 
-        layout.Controls.Add(heading, 0, 0);
-        layout.Controls.Add(resume, 0, 1);
-        layout.Controls.Add(create, 0, 2);
-        layout.Controls.Add(open, 0, 3);
-        layout.Controls.Add(exit, 0, 4);
-        Controls.Add(layout);
+        actions.Controls.Add(resume, 0, 0);
+        actions.Controls.Add(create, 0, 1);
+        actions.Controls.Add(open, 0, 2);
+        actions.Controls.Add(exit, 0, 3);
+
+        var card = CreateCardPanel();
+        card.Margin = new Padding(0);
+        card.Controls.Add(actions);
+
+        root.Controls.Add(CreateBrandLabel(), 0, 0);
+        root.Controls.Add(heading, 0, 1);
+        root.Controls.Add(card, 0, 2);
+        Controls.Add(root);
+
+        ScaleWithDisplay(this);
+        ResumeLayout(true);
     }
 
-    private static Button MakeButton(string text, bool enabled)
+    private static RoundedButton MakeButton(string text, bool primary = false)
     {
-        return new Button
-        {
-            Text = text,
-            Dock = DockStyle.Fill,
-            Enabled = enabled,
-            Margin = new Padding(3),
-            Font = new Font("Segoe UI", 10, FontStyle.Bold),
-            BackColor = Color.FromArgb(55, 125, 205),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Cursor = Cursors.Hand
-        };
+        var button = CreateButton(text, 0, 44, primary ? AccentColor : ButtonColor);
+        button.Dock = DockStyle.Fill;
+        button.Margin = new Padding(4);
+        button.Font = UiFont(10f, FontStyle.Bold);
+        return button;
     }
 }

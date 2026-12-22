@@ -68,7 +68,7 @@ internal sealed class RoundedButton : Button
         e.Graphics.Clear(Parent?.BackColor ?? BackColor);
 
         var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-        using var path = CreateRoundedPath(bounds, CornerRadius);
+        using var path = CreateRoundedPath(bounds, LogicalToDeviceUnits(CornerRadius));
 
         Color fill = BackColor;
         if (!Enabled) fill = ControlPaint.Dark(BackColor, 0.18f);
@@ -81,7 +81,7 @@ internal sealed class RoundedButton : Button
         using (var pen = new Pen(BorderColor, 1f))
             e.Graphics.DrawPath(pen, path);
 
-        var textColor = Enabled ? ForeColor : SystemColors.GrayText;
+        var textColor = Enabled ? ForeColor : DisabledTextColor;
         TextRenderer.DrawText(
             e.Graphics, Text, Font, ClientRectangle, textColor,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
@@ -89,8 +89,11 @@ internal sealed class RoundedButton : Button
 
         if (Focused && ShowFocusCues)
         {
-            var focusBounds = Rectangle.Inflate(ClientRectangle, -7, -6);
-            ControlPaint.DrawFocusRectangle(e.Graphics, focusBounds);
+            int inset = LogicalToDeviceUnits(3);
+            using var focusPath = CreateRoundedPath(
+                Rectangle.Inflate(bounds, -inset, -inset), LogicalToDeviceUnits(CornerRadius - 2));
+            using var focusPen = new Pen(Color.FromArgb(170, Color.White), LogicalToDeviceUnits(1));
+            e.Graphics.DrawPath(focusPen, focusPath);
         }
     }
 }

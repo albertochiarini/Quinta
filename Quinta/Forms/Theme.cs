@@ -3,7 +3,7 @@ using System.Drawing.Drawing2D;
 namespace Quinta;
 
 /// <summary>
-/// Shared colors, fonts and drawing helpers of the control panel.
+/// Shared colors, fonts, controls and drawing helpers of the control panel and its dialogs.
 /// </summary>
 internal static class Theme
 {
@@ -18,6 +18,7 @@ internal static class Theme
     internal static readonly Color DangerColor = Color.FromArgb(190, 52, 52);
     internal static readonly Color BorderColor = Color.FromArgb(68, 68, 73);
     internal static readonly Color MutedTextColor = Color.FromArgb(166, 166, 172);
+    internal static readonly Color DisabledTextColor = Color.FromArgb(120, 120, 126);
     internal static readonly Color SaveErrorColor = Color.FromArgb(235, 72, 72);
 
     // Preferred UI font where installed. The fallback keeps the app fully
@@ -45,6 +46,66 @@ internal static class Theme
 
     internal static Font TimerFont(float size, FontStyle style = FontStyle.Regular) =>
         new(TimerFontFamilyName, size, style, GraphicsUnit.Point);
+
+    /// <summary>
+    /// Makes the form follow the display scaling. Every size in the code is in
+    /// 96 dpi pixels: without this, at 125% or 150% texts grow but the controls
+    /// around them do not. Call it after adding the controls and before
+    /// ResumeLayout, with the layout suspended.
+    /// </summary>
+    internal static void ScaleWithDisplay(Form form)
+    {
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        form.AutoScaleDimensions = new SizeF(96f, 96f);
+    }
+
+    internal static RoundedButton CreateButton(string text, int width, int height, Color? backColor = null) => new()
+    {
+        Text = text,
+        Width = width,
+        Height = height,
+        Margin = new Padding(3),
+        Padding = new Padding(3, 0, 3, 0),
+        Font = UiFont(9f, FontStyle.Bold),
+        BackColor = backColor ?? ButtonColor,
+        ForeColor = Color.White,
+        Cursor = Cursors.Hand,
+        CornerRadius = 7,
+        BorderColor = BorderColor
+    };
+
+    /// <summary>The small "QUINTA" shown above the title of a window.</summary>
+    internal static Label CreateBrandLabel() => new()
+    {
+        Text = "QUINTA",
+        Dock = DockStyle.Fill,
+        Margin = new Padding(0),
+        TextAlign = ContentAlignment.MiddleLeft,
+        Font = UiFont(9.5f, FontStyle.Bold),
+        ForeColor = AccentColor
+    };
+
+    /// <summary>Surface with a thin rounded border, used to group controls.</summary>
+    internal static Panel CreateCardPanel()
+    {
+        var panel = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = SurfaceColor,
+            Padding = new Padding(1)
+        };
+        panel.Paint += (_, e) =>
+        {
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            var bounds = new Rectangle(0, 0, Math.Max(1, panel.Width - 1), Math.Max(1, panel.Height - 1));
+            using var path = CreateRoundedPath(bounds, panel.LogicalToDeviceUnits(7));
+            using var pen = new Pen(BorderColor);
+            e.Graphics.DrawPath(pen, path);
+        };
+        // The border must be redrawn in full, or resizing leaves pieces of it behind.
+        panel.Resize += (_, _) => panel.Invalidate();
+        return panel;
+    }
 
     internal static GraphicsPath CreateRoundedPath(Rectangle bounds, int radius)
     {

@@ -8,7 +8,7 @@ Applicazione desktop Windows (WinForms, .NET 10), completamente offline e senza 
 
 - **Rundown (scaletta)**: elenco degli interventi con titolo, relatore e durata. Aggiungi, modifica, elimina e riordina (pulsanti ↑/↓ o `Ctrl + ↑ / ↓`).
 - **Selezione separata dall'intervento in onda**: cliccare una riga la seleziona soltanto. Ogni riga della scaletta ha il suo pulsante **GO**, a sinistra del nome: manda in onda quell'intervento, lo seleziona e avvia il timer; se un altro timer è in corso o in pausa chiede conferma. La riga in onda è marcata con la barra verde e l'etichetta *IN ONDA*.
-- **Timer**: countdown con PLAY/PAUSE (un solo pulsante), RESET, aggiustamenti rapidi (da ±30 s a ±30 min) e overtime in rosso. Il countdown arrotonda per eccesso: 10:00 al via, 00:01 nell'ultimo secondo, -00:01 al primo secondo di overtime.
+- **Timer**: countdown con PLAY/PAUSE (un solo pulsante), RESET, aggiustamenti rapidi (da ±10 s a ±10 min) e overtime in rosso. Il countdown arrotonda per eccesso: 10:00 al via, 00:01 nell'ultimo secondo, -00:01 al primo secondo di overtime.
 - **Auto-advance**: se attivo, alla fine di un intervento parte automaticamente il successivo di quello in onda (anche se il tempo è stato allungato dopo lo zero). Sull'ultimo intervento il timer va in overtime.
 - **MENU EVENTO**: torna alla schermata iniziale per creare un nuovo evento o aprirne uno da file, senza chiudere l'app.
 - **Finestra di proiezione**: titolo, relatore, tempo e barra di avanzamento, con scelta dello schermo e schermo intero (`Esc` per uscire).
@@ -65,9 +65,10 @@ Il motore riceve l'ora da un orologio iniettabile (`IClock`): nei test si usa un
 | `Quinta/Core/LiveState.cs` | Stato del timer in onda per il ripristino dopo un crash |
 | `Quinta/Core/ShowController.cs` | Regole del live senza interfaccia: intervento in onda, GO, play/pausa/reset, auto-advance, modifiche alla scaletta |
 | `Quinta/Core/RundownRowLayout.cs` | Geometria di una riga della scaletta (pulsante GO, testi), usata sia per disegnare sia per riconoscere il clic su GO |
+| `Quinta/Core/TextFit.cs` | Dimensione del font con cui il timer sta su una riga |
 | `Quinta/Core/EventStorage.cs` | Autosave e stato live in `%LOCALAPPDATA%\Quinta` |
 | `Quinta/Forms/MainForm.cs` | Pannello di regia (solo interfaccia: layout, dialoghi, conferme) |
-| `Quinta/Forms/Theme.cs`, `Forms/Controls/` | Colori, font e controlli disegnati a mano (pulsanti arrotondati, interruttore, barra di avanzamento) |
+| `Quinta/Forms/Theme.cs`, `Forms/Controls/` | Colori, font e controlli disegnati a mano (pulsanti arrotondati, interruttore, barra di avanzamento, scaletta, testo del timer che si adatta allo spazio), comuni al pannello e ai dialoghi |
 | `Quinta/Forms/EventNameDialog.cs` | Dialogo per il nome dell'evento |
 | `Quinta/Forms/ProjectionForm.cs` | Finestra di proiezione |
 | `Quinta/Forms/TimerSettingsForm.cs`, `StartupEventDialog.cs` | Dialoghi |

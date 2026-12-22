@@ -68,7 +68,7 @@ internal sealed class RoundedToggleCheckBox : CheckBox
         e.Graphics.Clear(Parent?.BackColor ?? BackColor);
 
         var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-        using var path = CreateRoundedPath(bounds, CornerRadius);
+        using var path = CreateRoundedPath(bounds, LogicalToDeviceUnits(CornerRadius));
 
         Color fill = BackColor;
         if (!Enabled) fill = ControlPaint.Dark(BackColor, 0.18f);
