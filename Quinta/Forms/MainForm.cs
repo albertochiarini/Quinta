@@ -486,7 +486,7 @@ public sealed class MainForm : Form
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleLeft
         };
-        var addButton = MakeButton("+ ADD TIMER", 126, 36, AddIntervention, AccentColor);
+        var addButton = MakeButton("+ AGGIUNGI", 126, 36, AddIntervention, AccentColor);
         addButton.Dock = DockStyle.Right;
         rundownHeader.Controls.Add(addButton);
         rundownHeader.Controls.Add(rundownTitle);
@@ -547,10 +547,7 @@ public sealed class MainForm : Form
         // Not part of the automatic scaling.
         _rundownList.ItemHeight = LogicalToDeviceUnits(RundownItemHeight);
 
-        // With a high display scaling the scaled sizes may exceed the screen.
-        var screen = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
-        MinimumSize = new Size(Math.Min(MinimumSize.Width, screen.Width), Math.Min(MinimumSize.Height, screen.Height));
-        Size = new Size(Math.Min(Width, screen.Width), Math.Min(Height, screen.Height));
+        LimitToScreen(this);
     }
 
     private void UpdateEventTitle()

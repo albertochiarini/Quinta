@@ -10,6 +10,9 @@ internal static class Theme
     // Dark controller palette: charcoal surfaces, restrained borders,
     // blue selection and clear green/red transport states.
     internal static readonly Color BackgroundColor = Color.FromArgb(29, 29, 31);
+    // Darker than the control panel: on a projector or a stage monitor the
+    // background must not light up the room.
+    internal static readonly Color StageBackgroundColor = Color.FromArgb(12, 12, 15);
     internal static readonly Color SurfaceColor = Color.FromArgb(39, 39, 42);
     internal static readonly Color ElevatedSurfaceColor = Color.FromArgb(49, 49, 53);
     internal static readonly Color ButtonColor = Color.FromArgb(61, 61, 66);
@@ -57,6 +60,15 @@ internal static class Theme
     {
         form.AutoScaleMode = AutoScaleMode.Dpi;
         form.AutoScaleDimensions = new SizeF(96f, 96f);
+    }
+
+    /// <summary>With a high display scaling the scaled sizes may exceed the screen.</summary>
+    internal static void LimitToScreen(Form form)
+    {
+        var screen = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
+        form.MinimumSize = new Size(
+            Math.Min(form.MinimumSize.Width, screen.Width), Math.Min(form.MinimumSize.Height, screen.Height));
+        form.Size = new Size(Math.Min(form.Width, screen.Width), Math.Min(form.Height, screen.Height));
     }
 
     internal static RoundedButton CreateButton(string text, int width, int height, Color? backColor = null) => new()
