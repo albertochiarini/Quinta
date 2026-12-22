@@ -1,4 +1,5 @@
 using Quinta.Core;
+using static Quinta.Theme;
 
 namespace Quinta;
 
@@ -7,32 +8,39 @@ public sealed class ProjectionForm : Form
 {
     private readonly Label _titleLabel = new();
     private readonly Label _speakerLabel = new();
-    private readonly Label _timeLabel = new();
+    // Large enough to fill any screen: the label shrinks it to the space it has.
+    private const float MaximumTimeFontSize = 400f;
+
+    private readonly FittedLabel _timeLabel = new();
     private readonly Label _stateLabel = new();
-    private readonly ProgressBar _progressBar = new();
+    private readonly StageProgressBar _progressBar = new();
     private readonly ComboBox _screenSelector = new();
-    private readonly Button _fullscreenButton = new();
+    private readonly RoundedButton _fullscreenButton = CreateButton("FULLSCREEN", 150, 34, AccentColor);
 
     private bool _fullscreen;
     private Rectangle _windowedBounds;
+    private Size _windowedMinimumSize;
     private FormBorderStyle _windowedBorderStyle;
-
-    private static readonly Color BackgroundColor = Color.FromArgb(12, 12, 15);
-    private static readonly Color AccentColor = Color.FromArgb(55, 125, 205);
 
     public ProjectionForm()
     {
+        SuspendLayout();
         Text = "Quinta — Projection";
-        BackColor = BackgroundColor;
+        BackColor = StageBackgroundColor;
         ForeColor = Color.White;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 450);
         Size = new Size(1100, 650);
         KeyPreview = true;
-        _windowedBounds = Bounds;
-        _windowedBorderStyle = FormBorderStyle;
 
         BuildInterface();
+        ScaleWithDisplay(this);
+        ResumeLayout(true);
+        LimitToScreen(this);
+
+        _windowedBounds = Bounds;
+        _windowedMinimumSize = MinimumSize;
+        _windowedBorderStyle = FormBorderStyle;
         PopulateScreens();
         KeyDown += HandleKeyDown;
     }
@@ -45,7 +53,7 @@ public sealed class ProjectionForm : Form
             ColumnCount = 1,
             RowCount = 6,
             Padding = new Padding(32, 24, 32, 26),
-            BackColor = BackgroundColor
+            BackColor = StageBackgroundColor
         };
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
@@ -59,18 +67,17 @@ public sealed class ProjectionForm : Form
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            BackColor = BackgroundColor
+            BackColor = StageBackgroundColor
         };
-        _fullscreenButton.Text = "FULLSCREEN";
-        _fullscreenButton.Width = 130;
-        _fullscreenButton.Height = 34;
-        StyleButton(_fullscreenButton, AccentColor);
         _fullscreenButton.Click += (_, _) => ToggleFullscreen();
 
         _screenSelector.DropDownStyle = ComboBoxStyle.DropDownList;
         _screenSelector.Width = 210;
         _screenSelector.Height = 34;
-        _screenSelector.Font = new Font("Segoe UI", 10);
+        _screenSelector.Font = UiFont(10f);
+        _screenSelector.FlatStyle = FlatStyle.Flat;
+        _screenSelector.BackColor = ElevatedSurfaceColor;
+        _screenSelector.ForeColor = Color.White;
         _screenSelector.Margin = new Padding(8, 3, 8, 3);
         _screenSelector.SelectedIndexChanged += (_, _) => MoveToSelectedScreen();
         toolbar.Controls.Add(_fullscreenButton);
@@ -79,33 +86,33 @@ public sealed class ProjectionForm : Form
         _titleLabel.Dock = DockStyle.Fill;
         _titleLabel.Text = "QUINTA";
         _titleLabel.TextAlign = ContentAlignment.MiddleCenter;
-        _titleLabel.Font = new Font("Segoe UI", 24, FontStyle.Bold);
+        _titleLabel.Font = UiFont(24f, FontStyle.Bold);
         _titleLabel.ForeColor = Color.White;
         _titleLabel.AutoEllipsis = true;
+        _titleLabel.UseMnemonic = false;
 
         _speakerLabel.Dock = DockStyle.Fill;
         _speakerLabel.TextAlign = ContentAlignment.MiddleCenter;
-        _speakerLabel.Font = new Font("Segoe UI", 18);
-        _speakerLabel.ForeColor = Color.Silver;
+        _speakerLabel.Font = UiFont(18f);
+        _speakerLabel.ForeColor = MutedTextColor;
         _speakerLabel.AutoEllipsis = true;
+        _speakerLabel.UseMnemonic = false;
 
         _timeLabel.Dock = DockStyle.Fill;
         _timeLabel.Text = "10:00";
-        _timeLabel.TextAlign = ContentAlignment.MiddleCenter;
-        _timeLabel.Font = new Font("Segoe UI", 150, FontStyle.Bold);
+        _timeLabel.BackColor = StageBackgroundColor;
+        _timeLabel.Font = TimerFont(MaximumTimeFontSize, FontStyle.Bold);
         _timeLabel.ForeColor = Color.White;
-        _timeLabel.AutoEllipsis = true;
 
         _stateLabel.Dock = DockStyle.Fill;
         _stateLabel.Text = "COUNTDOWN · READY";
         _stateLabel.TextAlign = ContentAlignment.MiddleCenter;
-        _stateLabel.Font = new Font("Segoe UI", 16, FontStyle.Bold);
-        _stateLabel.ForeColor = Color.LightGray;
+        _stateLabel.Font = UiFont(16f, FontStyle.Bold);
+        _stateLabel.ForeColor = MutedTextColor;
 
         _progressBar.Dock = DockStyle.Fill;
-        _progressBar.Minimum = 0;
-        _progressBar.Maximum = 1000;
-        _progressBar.Style = ProgressBarStyle.Continuous;
+        _progressBar.BackColor = StageBackgroundColor;
+        _progressBar.Margin = new Padding(0);
 
         root.Controls.Add(toolbar, 0, 0);
         root.Controls.Add(_titleLabel, 0, 1);
@@ -114,16 +121,6 @@ public sealed class ProjectionForm : Form
         root.Controls.Add(_stateLabel, 0, 4);
         root.Controls.Add(_progressBar, 0, 5);
         Controls.Add(root);
-    }
-
-    private static void StyleButton(Button button, Color color)
-    {
-        button.Font = new Font("Segoe UI", 9, FontStyle.Bold);
-        button.BackColor = color;
-        button.ForeColor = Color.White;
-        button.FlatStyle = FlatStyle.Flat;
-        button.FlatAppearance.BorderSize = 0;
-        button.Cursor = Cursors.Hand;
     }
 
     private void PopulateScreens()
@@ -167,11 +164,12 @@ public sealed class ProjectionForm : Form
         _stateLabel.Text = snapshot.IsOvertime
             ? $"{snapshot.Mode} · OVERTIME"
             : $"{snapshot.Mode} · {snapshot.State}";
-        _stateLabel.ForeColor = snapshot.IsOvertime ? Color.OrangeRed : Color.LightGray;
+        _stateLabel.ForeColor = snapshot.IsOvertime ? Color.OrangeRed :
+            snapshot.State == TimerRunState.Running ? SuccessColor : MutedTextColor;
         _timeLabel.ForeColor = snapshot.IsOvertime ? Color.OrangeRed : Color.White;
         var progress = snapshot.Progress ?? 0d;
-        _progressBar.Value = Math.Clamp((int)(progress * _progressBar.Maximum),
-            _progressBar.Minimum, _progressBar.Maximum);
+        _progressBar.Progress = Math.Clamp((int)(progress * 1000), 0, 1000);
+        _progressBar.IsOvertime = snapshot.IsOvertime;
     }
 
     private void ToggleFullscreen()
@@ -179,10 +177,13 @@ public sealed class ProjectionForm : Form
         if (!_fullscreen)
         {
             _windowedBounds = Bounds;
+            _windowedMinimumSize = MinimumSize;
             _windowedBorderStyle = FormBorderStyle;
             var screen = (_screenSelector.SelectedItem as ScreenChoice)?.Screen ?? Screen.PrimaryScreen ?? Screen.AllScreens[0];
             FormBorderStyle = FormBorderStyle.None;
             WindowState = FormWindowState.Normal;
+            // A small projector may be smaller than the window minimum size.
+            MinimumSize = Size.Empty;
             Bounds = screen.Bounds;
             _fullscreen = true;
             _fullscreenButton.Text = "EXIT FULLSCREEN";
@@ -192,6 +193,7 @@ public sealed class ProjectionForm : Form
             FormBorderStyle = _windowedBorderStyle;
             WindowState = FormWindowState.Normal;
             Bounds = _windowedBounds;
+            MinimumSize = _windowedMinimumSize;
             _fullscreen = false;
             _fullscreenButton.Text = "FULLSCREEN";
         }

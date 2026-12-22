@@ -1,4 +1,5 @@
 using Quinta.Core;
+using static Quinta.Theme;
 
 namespace Quinta;
 
@@ -14,19 +15,21 @@ public sealed class TimerSettingsForm : Form
     public TimerSettingsForm(RundownItem item)
     {
         _item = item;
+        SuspendLayout();
         Text = "Parametri intervento";
-        Size = new Size(470, 440);
-        MinimumSize = new Size(470, 440);
-        MaximumSize = new Size(470, 440);
+        ClientSize = new Size(454, 401);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
-        BackColor = Color.FromArgb(30, 30, 34);
+        BackColor = BackgroundColor;
         ForeColor = Color.White;
 
         BuildInterface();
         LoadItem(item);
+
+        ScaleWithDisplay(this);
+        ResumeLayout(true);
     }
 
     private void BuildInterface()
@@ -71,17 +74,8 @@ public sealed class TimerSettingsForm : Form
         int[] presets = { 5, 10, 15, 20, 30, 45, 60 };
         foreach (int minutes in presets)
         {
-            var button = new Button
-            {
-                Text = $"{minutes} min",
-                Width = 75,
-                Height = 35,
-                Margin = new Padding(4),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(55, 55, 62),
-                ForeColor = Color.White,
-                Cursor = Cursors.Hand
-            };
+            var button = CreateButton($"{minutes} min", 75, 35);
+            button.Margin = new Padding(4);
             button.Click += (_, _) =>
             {
                 _hoursInput.Value = minutes / 60;
@@ -97,26 +91,10 @@ public sealed class TimerSettingsForm : Form
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.RightToLeft
         };
-        var applyButton = new Button
-        {
-            Text = "Salva",
-            Width = 100,
-            Height = 35,
-            DialogResult = DialogResult.OK,
-            BackColor = Color.FromArgb(40, 120, 80),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat
-        };
-        var cancelButton = new Button
-        {
-            Text = "Annulla",
-            Width = 100,
-            Height = 35,
-            DialogResult = DialogResult.Cancel,
-            BackColor = Color.FromArgb(55, 55, 62),
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat
-        };
+        var applyButton = CreateButton("SALVA", 100, 36, AccentColor);
+        applyButton.DialogResult = DialogResult.OK;
+        var cancelButton = CreateButton("ANNULLA", 100, 36);
+        cancelButton.DialogResult = DialogResult.Cancel;
 
         applyButton.Click += (_, _) =>
         {
@@ -164,12 +142,13 @@ public sealed class TimerSettingsForm : Form
             Text = labelText,
             Dock = DockStyle.Top,
             Height = 22,
-            ForeColor = Color.LightGray
+            Font = UiFont(9f),
+            ForeColor = MutedTextColor
         };
         input.Dock = DockStyle.Bottom;
         input.Height = 30;
-        input.Font = new Font("Segoe UI", 11);
-        input.BackColor = Color.FromArgb(45, 45, 50);
+        input.Font = UiFont(11f);
+        input.BackColor = ElevatedSurfaceColor;
         input.ForeColor = Color.White;
         input.BorderStyle = BorderStyle.FixedSingle;
         panel.Controls.Add(input);
@@ -183,8 +162,8 @@ public sealed class TimerSettingsForm : Form
         input.Maximum = maximum;
         input.Width = 85;
         input.Height = 30;
-        input.Font = new Font("Segoe UI", 14);
-        input.BackColor = Color.FromArgb(45, 45, 50);
+        input.Font = UiFont(14f);
+        input.BackColor = ElevatedSurfaceColor;
         input.ForeColor = Color.White;
         input.TextAlign = HorizontalAlignment.Center;
     }
@@ -197,7 +176,8 @@ public sealed class TimerSettingsForm : Form
             Text = labelText,
             Dock = DockStyle.Top,
             Height = 20,
-            ForeColor = Color.LightGray
+            Font = UiFont(9f),
+            ForeColor = MutedTextColor
         };
         input.Location = new Point(0, 22);
         panel.Controls.Add(label);

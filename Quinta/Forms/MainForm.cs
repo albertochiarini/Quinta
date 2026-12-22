@@ -10,9 +10,10 @@ public sealed class MainForm : Form
     private readonly ShowController _show = new();
     private readonly System.Windows.Forms.Timer _uiTimer = new() { Interval = 100 };
 
-    private readonly ListBox _rundownList = new();
+    private readonly RundownListBox _rundownList = new();
+    private const int RundownItemHeight = 68;
     private int _hoveredGoIndex = -1;
-    private readonly Label _timeLabel = new();
+    private readonly FittedLabel _timeLabel = new();
     private readonly Label _stateLabel = new();
     private readonly Label _currentInterventionLabel = new();
     private readonly StageProgressBar _progressBar = new();
@@ -35,9 +36,8 @@ public sealed class MainForm : Form
     public MainForm()
     {
         Text = "Quinta — Control Panel";
-        AutoScaleMode = AutoScaleMode.Dpi;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
-        MinimumSize = new Size(1100, 700);
+        MinimumSize = new Size(860, 610);
         Size = new Size(1360, 850);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = BackgroundColor;
@@ -179,38 +179,51 @@ public sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         // Top application bar: event identity and the few global actions.
-        var topBar = new Panel
+        // The title gets the space the actions leave, and is cut with "…".
+        var topBar = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             BackColor = BackgroundColor,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0),
             Padding = new Padding(0, 0, 0, 10)
         };
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        topBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var brandLabel = new Label
+        var identity = new TableLayoutPanel
         {
-            Text = "QUINTA",
-            AutoSize = true,
-            Location = new Point(2, 2),
-            Font = UiFont(9.5f, FontStyle.Bold),
-            ForeColor = AccentColor
+            Dock = DockStyle.Fill,
+            BackColor = BackgroundColor,
+            ColumnCount = 1,
+            RowCount = 2,
+            Margin = new Padding(0)
         };
+        identity.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        identity.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
+        identity.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        _eventTitleLabel.AutoSize = false;
-        _eventTitleLabel.Location = new Point(2, 23);
-        _eventTitleLabel.Size = new Size(420, 32);
+        _eventTitleLabel.Dock = DockStyle.Fill;
+        _eventTitleLabel.Margin = new Padding(0);
+        _eventTitleLabel.AutoEllipsis = true;
+        _eventTitleLabel.UseMnemonic = false;
         _eventTitleLabel.Font = UiFont(13.5f, FontStyle.Bold);
         _eventTitleLabel.ForeColor = Color.White;
         _eventTitleLabel.TextAlign = ContentAlignment.MiddleLeft;
         _eventTitleLabel.Text = "Nuovo evento";
+        identity.Controls.Add(CreateBrandLabel(), 0, 0);
+        identity.Controls.Add(_eventTitleLabel, 0, 1);
 
         var globalActions = new FlowLayoutPanel
         {
-            Dock = DockStyle.Right,
-            Width = 600,
-            Height = 50,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Right,
             FlowDirection = FlowDirection.RightToLeft,
             WrapContents = false,
-            Padding = new Padding(0, 5, 0, 0),
+            Margin = new Padding(0),
             BackColor = BackgroundColor
         };
 
@@ -220,18 +233,17 @@ public sealed class MainForm : Form
         globalActions.Controls.Add(MakeButton("MENU EVENTO", 116, 38, OpenEventMenu, ButtonColor,
             "Torna alla schermata iniziale: nuovo evento o apri un file JSON"));
 
-        _autosaveStatusLabel.Text = "● SAVED";
-        _autosaveStatusLabel.Width = 104;
+        _autosaveStatusLabel.Text = "SAVED";
+        _autosaveStatusLabel.Width = 110;
         _autosaveStatusLabel.Height = 38;
-        _autosaveStatusLabel.TextAlign = ContentAlignment.MiddleCenter;
+        _autosaveStatusLabel.TextAlign = ContentAlignment.MiddleRight;
         _autosaveStatusLabel.Font = UiFont(9f, FontStyle.Bold);
         _autosaveStatusLabel.ForeColor = SuccessColor;
-        _autosaveStatusLabel.Margin = new Padding(4);
+        _autosaveStatusLabel.Margin = new Padding(4, 3, 8, 3);
         globalActions.Controls.Add(_autosaveStatusLabel);
 
-        topBar.Controls.Add(globalActions);
-        topBar.Controls.Add(_eventTitleLabel);
-        topBar.Controls.Add(brandLabel);
+        topBar.Controls.Add(identity, 0, 0);
+        topBar.Controls.Add(globalActions, 1, 0);
 
         // Main workspace follows the controller's preview-left / rundown-right layout.
         var workspace = new TableLayoutPanel
@@ -253,7 +265,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 7,
+            RowCount = 8,
             Padding = new Padding(18, 14, 18, 14),
             BackColor = SurfaceColor
         };
@@ -262,22 +274,23 @@ public sealed class MainForm : Form
         previewLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
         previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+        previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
         previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
+        previewLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
 
         var previewTop = new Panel { Dock = DockStyle.Fill, BackColor = SurfaceColor };
         var previewCaption = new Label
         {
             Text = "TIMER PREVIEW",
             Dock = DockStyle.Left,
-            Width = 190,
+            Width = 130,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = UiFont(9.5f, FontStyle.Bold),
             ForeColor = MutedTextColor
         };
         _liveStatusLabel.Text = "● READY";
         _liveStatusLabel.Dock = DockStyle.Right;
-        _liveStatusLabel.Width = 90;
+        _liveStatusLabel.Width = 100;
         _liveStatusLabel.TextAlign = ContentAlignment.MiddleRight;
         _liveStatusLabel.Font = UiFont(9f, FontStyle.Bold);
         _liveStatusLabel.ForeColor = MutedTextColor;
@@ -289,12 +302,14 @@ public sealed class MainForm : Form
         _currentInterventionLabel.TextAlign = ContentAlignment.MiddleCenter;
         _currentInterventionLabel.Font = UiFont(12f, FontStyle.Bold);
         _currentInterventionLabel.ForeColor = Color.White;
+        _currentInterventionLabel.AutoEllipsis = true;
+        _currentInterventionLabel.UseMnemonic = false;
         _currentInterventionLabel.Text = "Seleziona un intervento";
         interventionPanel.Controls.Add(_currentInterventionLabel);
 
         var clockPanel = new Panel { Dock = DockStyle.Fill, BackColor = SurfaceColor };
         _timeLabel.Dock = DockStyle.Fill;
-        _timeLabel.TextAlign = ContentAlignment.MiddleCenter;
+        _timeLabel.BackColor = SurfaceColor;
         _timeLabel.Font = TimerFont(68f, FontStyle.Regular);
         _timeLabel.ForeColor = Color.White;
         _timeLabel.Text = "10:00";
@@ -344,32 +359,35 @@ public sealed class MainForm : Form
             transportPanel.Controls.Add(transportButtons[i], i, 0);
         }
 
-        var adjustmentHeader = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 3,
-            RowCount = 1,
-            BackColor = SurfaceColor,
-            Margin = new Padding(0)
-        };
-        adjustmentHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        adjustmentHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 62));
-        adjustmentHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 118));
-
         var adjustmentTitle = new Label
         {
-            Text = "QUICK TIME ADJUSTMENT",
+            Text = "AGGIUNGI / RIMUOVI",
             Dock = DockStyle.Fill,
+            Margin = new Padding(0),
+            AutoEllipsis = true,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = UiFont(9.5f, FontStyle.Bold),
             ForeColor = MutedTextColor
         };
 
+        // Auto-advance has its own row: it is a setting, not a time command.
+        var autoAdvanceRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = SurfaceColor,
+            Margin = new Padding(0),
+            Padding = new Padding(0, 8, 0, 0)
+        };
+        autoAdvanceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        autoAdvanceRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 70));
+
         _autoAdvanceSwitch.Appearance = System.Windows.Forms.Appearance.Button;
         _autoAdvanceSwitch.Text = _show.Event.AutoAdvance ? "ON" : "OFF";
         _autoAdvanceSwitch.TextAlign = ContentAlignment.MiddleCenter;
         _autoAdvanceSwitch.Dock = DockStyle.Fill;
-        _autoAdvanceSwitch.Margin = new Padding(3, 4, 3, 4);
+        _autoAdvanceSwitch.Margin = new Padding(2, 2, 2, 0);
         _autoAdvanceSwitch.FlatStyle = FlatStyle.Flat;
         _autoAdvanceSwitch.FlatAppearance.BorderSize = 1;
         _autoAdvanceSwitch.FlatAppearance.BorderColor = BorderColor;
@@ -392,13 +410,13 @@ public sealed class MainForm : Form
         {
             Text = "AUTO-ADVANCE",
             Dock = DockStyle.Fill,
-            TextAlign = ContentAlignment.MiddleRight,
-            Font = UiFont(8.5f, FontStyle.Bold),
+            Margin = new Padding(0),
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = UiFont(9.5f, FontStyle.Bold),
             ForeColor = MutedTextColor
         };
-        adjustmentHeader.Controls.Add(adjustmentTitle, 0, 0);
-        adjustmentHeader.Controls.Add(_autoAdvanceSwitch, 1, 0);
-        adjustmentHeader.Controls.Add(autoAdvanceLabel, 2, 0);
+        autoAdvanceRow.Controls.Add(autoAdvanceLabel, 0, 0);
+        autoAdvanceRow.Controls.Add(_autoAdvanceSwitch, 1, 0);
 
         var adjustmentGrid = new TableLayoutPanel
         {
@@ -413,22 +431,20 @@ public sealed class MainForm : Form
         adjustmentGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
 
         var minusButtons = CreateAdjustmentRow(
-            ("−30m", () => AdjustMinutes(-30), "Subtract 30 minutes"),
-            ("−20m", () => AdjustMinutes(-20), "Subtract 20 minutes"),
-            ("−10m", () => AdjustMinutes(-10), "Subtract 10 minutes"),
-            ("−5m", () => AdjustMinutes(-5), "Subtract 5 minutes"),
-            ("−2m", () => AdjustMinutes(-2), "Subtract 2 minutes"),
-            ("−1m", () => AdjustMinutes(-1), "Subtract 1 minute"),
-            ("−30s", () => AdjustTime(TimeSpan.FromSeconds(-30)), "Subtract 30 seconds"));
+            ("−10m", () => AdjustMinutes(-10), "Rimuovi 10 minuti"),
+            ("−5m", () => AdjustMinutes(-5), "Rimuovi 5 minuti"),
+            ("−2m", () => AdjustMinutes(-2), "Rimuovi 2 minuti"),
+            ("−1m", () => AdjustMinutes(-1), "Rimuovi 1 minuto"),
+            ("−30s", () => AdjustTime(TimeSpan.FromSeconds(-30)), "Rimuovi 30 secondi"),
+            ("−10s", () => AdjustTime(TimeSpan.FromSeconds(-10)), "Rimuovi 10 secondi"));
 
         var plusButtons = CreateAdjustmentRow(
-            ("+30s", () => AdjustTime(TimeSpan.FromSeconds(30)), "Add 30 seconds"),
-            ("+1m", () => AdjustMinutes(1), "Add 1 minute"),
-            ("+2m", () => AdjustMinutes(2), "Add 2 minutes"),
-            ("+5m", () => AdjustMinutes(5), "Add 5 minutes"),
-            ("+10m", () => AdjustMinutes(10), "Add 10 minutes"),
-            ("+20m", () => AdjustMinutes(20), "Add 20 minutes"),
-            ("+30m", () => AdjustMinutes(30), "Add 30 minutes"));
+            ("+10s", () => AdjustTime(TimeSpan.FromSeconds(10)), "Aggiungi 10 secondi"),
+            ("+30s", () => AdjustTime(TimeSpan.FromSeconds(30)), "Aggiungi 30 secondi"),
+            ("+1m", () => AdjustMinutes(1), "Aggiungi 1 minuto"),
+            ("+2m", () => AdjustMinutes(2), "Aggiungi 2 minuti"),
+            ("+5m", () => AdjustMinutes(5), "Aggiungi 5 minuti"),
+            ("+10m", () => AdjustMinutes(10), "Aggiungi 10 minuti"));
 
         adjustmentGrid.Controls.Add(minusButtons, 0, 0);
         adjustmentGrid.Controls.Add(plusButtons, 0, 1);
@@ -438,8 +454,9 @@ public sealed class MainForm : Form
         previewLayout.Controls.Add(clockPanel, 0, 2);
         previewLayout.Controls.Add(_progressBar, 0, 3);
         previewLayout.Controls.Add(transportPanel, 0, 4);
-        previewLayout.Controls.Add(adjustmentHeader, 0, 5);
+        previewLayout.Controls.Add(adjustmentTitle, 0, 5);
         previewLayout.Controls.Add(adjustmentGrid, 0, 6);
+        previewLayout.Controls.Add(autoAdvanceRow, 0, 7);
         previewCard.Controls.Add(previewLayout);
 
         // RIGHT: rundown list, row actions and event statistics.
@@ -469,7 +486,7 @@ public sealed class MainForm : Form
             ForeColor = Color.White,
             TextAlign = ContentAlignment.MiddleLeft
         };
-        var addButton = MakeButton("+ ADD TIMER", 126, 36, AddIntervention, AccentColor);
+        var addButton = MakeButton("+ AGGIUNGI", 126, 36, AddIntervention, AccentColor);
         addButton.Dock = DockStyle.Right;
         rundownHeader.Controls.Add(addButton);
         rundownHeader.Controls.Add(rundownTitle);
@@ -493,7 +510,6 @@ public sealed class MainForm : Form
         _rundownList.ForeColor = Color.White;
         _rundownList.BorderStyle = BorderStyle.None;
         _rundownList.Font = UiFont(10f);
-        _rundownList.ItemHeight = 68;
         _rundownList.Margin = new Padding(0, 4, 0, 4);
         // Clicking a row only selects it. The live item changes only with the
         // GO button drawn at the left of each row.
@@ -525,26 +541,13 @@ public sealed class MainForm : Form
         Controls.Add(root);
 
         UpdateEventTitle();
+        ScaleWithDisplay(this);
         ResumeLayout(true);
-    }
 
-    private static Panel CreateCardPanel()
-    {
-        var panel = new Panel
-        {
-            Dock = DockStyle.Fill,
-            BackColor = SurfaceColor,
-            Padding = new Padding(1)
-        };
-        panel.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            var bounds = new Rectangle(0, 0, Math.Max(1, panel.Width - 1), Math.Max(1, panel.Height - 1));
-            using var path = CreateRoundedPath(bounds, 7);
-            using var pen = new Pen(BorderColor);
-            e.Graphics.DrawPath(pen, path);
-        };
-        return panel;
+        // Not part of the automatic scaling.
+        _rundownList.ItemHeight = LogicalToDeviceUnits(RundownItemHeight);
+
+        LimitToScreen(this);
     }
 
     private void UpdateEventTitle()
@@ -910,54 +913,69 @@ public sealed class MainForm : Form
         if (e.Index < 0 || e.Index >= _rundownList.Items.Count)
             return;
 
-        var item = (RundownItem)_rundownList.Items[e.Index];
-        bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
-        bool current = _show.IsLive(item);
-        var rowBounds = RundownRowLayout.RowBounds(e.Bounds);
-        var rowColor = selected ? AccentColor : ElevatedSurfaceColor;
+        // The row is composed off screen and copied in one go: no flicker while
+        // resizing, and nothing of the previous drawing is left behind.
+        using var buffer = BufferedGraphicsManager.Current.Allocate(e.Graphics, e.Bounds);
+        DrawRundownRow(buffer.Graphics, e.Bounds, e.Index, (e.State & DrawItemState.Selected) != 0);
+        buffer.Render(e.Graphics);
+    }
 
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        using (var rowPath = CreateRoundedPath(rowBounds, 5))
-        using (var background = new SolidBrush(rowColor))
-            e.Graphics.FillPath(background, rowPath);
+    // The buffer of a row is shifted to the row's position: without this flag
+    // TextRenderer ignores the shift and the text ends up outside the buffer.
+    private const TextFormatFlags RowTextFlags = TextFormatFlags.PreserveGraphicsTranslateTransform;
+
+    private float DisplayScale => DeviceDpi / 96f;
+
+    private void DrawRundownRow(Graphics graphics, Rectangle bounds, int index, bool selected)
+    {
+        const TextFormatFlags textFlags = RowTextFlags | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine |
+            TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+
+        var item = (RundownItem)_rundownList.Items[index];
+        bool current = _show.IsLive(item);
+        float scale = DisplayScale;
+        var rowBounds = RundownRowLayout.RowBounds(bounds, scale);
+
+        graphics.Clear(_rundownList.BackColor);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var rowPath = CreateRoundedPath(rowBounds, LogicalToDeviceUnits(5)))
+        using (var background = new SolidBrush(selected ? AccentColor : ElevatedSurfaceColor))
+            graphics.FillPath(background, rowPath);
 
         if (current)
         {
+            int inset = LogicalToDeviceUnits(5);
             using var marker = new SolidBrush(selected ? Color.White : SuccessColor);
-            e.Graphics.FillRectangle(marker, rowBounds.X, rowBounds.Y + 5, 3, rowBounds.Height - 10);
+            graphics.FillRectangle(marker, rowBounds.X, rowBounds.Y + inset,
+                LogicalToDeviceUnits(3), rowBounds.Height - inset * 2);
         }
 
+        DrawRowGoButton(graphics, RundownRowLayout.GoButtonBounds(bounds, scale), selected, index == _hoveredGoIndex);
+
         string title = string.IsNullOrWhiteSpace(item.Title) ? "Intervento senza titolo" : item.Title;
-        string speaker = string.IsNullOrWhiteSpace(item.Speaker) ? "" : item.Speaker;
-        string duration = item.Duration.ToString(@"hh\:mm\:ss");
+        bool hasSpeaker = !string.IsNullOrWhiteSpace(item.Speaker);
 
         using var titleFont = UiFont(10.5f, FontStyle.Bold);
         using var detailFont = UiFont(9.5f);
         using var timeFont = UiFont(9.5f, FontStyle.Bold);
-        using var titleBrush = new SolidBrush(Color.White);
-        using var detailBrush = new SolidBrush(selected ? Color.FromArgb(225, 235, 255) : MutedTextColor);
-        using var durationBrush = new SolidBrush(Color.White);
+        using var liveFont = UiFont(8f, FontStyle.Bold);
 
-        DrawRowGoButton(e.Graphics, RundownRowLayout.GoButtonBounds(e.Bounds), selected, e.Index == _hoveredGoIndex);
+        var (titleRect, speakerRect) = RundownRowLayout.TextLines(bounds, hasSpeaker, scale);
+        TextRenderer.DrawText(graphics, title, titleFont, titleRect, Color.White, textFlags);
+        if (hasSpeaker)
+        {
+            TextRenderer.DrawText(graphics, item.Speaker, detailFont, speakerRect,
+                selected ? Color.FromArgb(225, 235, 255) : MutedTextColor, textFlags);
+        }
 
-        int textLeft = RundownRowLayout.TextLeft(e.Bounds);
-        int textWidth = RundownRowLayout.TextWidth(e.Bounds);
-        var titleRect = new RectangleF(textLeft, rowBounds.Y + 10, textWidth, 22);
-        var detailRect = new RectangleF(textLeft, rowBounds.Y + 35, textWidth, 18);
-        var durationRect = new RectangleF(rowBounds.Right - 112, rowBounds.Y + 18, 100, 24);
-
-        e.Graphics.DrawString(title, titleFont, titleBrush, titleRect);
-        e.Graphics.DrawString(speaker, detailFont, detailBrush, detailRect);
-        e.Graphics.DrawString(duration, timeFont, durationBrush, durationRect);
-
+        var (durationRect, liveRect) = RundownRowLayout.RightColumnLines(bounds, current, scale);
+        TextRenderer.DrawText(graphics, item.Duration.ToString(@"hh\:mm\:ss"), timeFont, durationRect,
+            Color.White, textFlags | TextFormatFlags.Right);
         if (current)
         {
-            using var liveFont = UiFont(8f, FontStyle.Bold);
-            using var liveBrush = new SolidBrush(selected ? Color.White : SuccessColor);
-            var liveRect = new RectangleF(rowBounds.Right - 112, rowBounds.Y + 42, 100, 18);
-            e.Graphics.DrawString("● IN ONDA", liveFont, liveBrush, liveRect);
+            TextRenderer.DrawText(graphics, "● IN ONDA", liveFont, liveRect,
+                selected ? Color.White : SuccessColor, textFlags | TextFormatFlags.Right);
         }
-        e.DrawFocusRectangle();
     }
 
     private void DrawRowGoButton(Graphics graphics, Rectangle bounds, bool rowSelected, bool hovered)
@@ -968,13 +986,13 @@ public sealed class MainForm : Form
             fill = rowSelected ? Color.FromArgb(225, 235, 255) : ControlPaint.Light(AccentColor, 0.25f);
         Color text = rowSelected ? AccentColor : Color.White;
 
-        using (var path = CreateRoundedPath(bounds, 6))
+        using (var path = CreateRoundedPath(bounds, LogicalToDeviceUnits(6)))
         using (var brush = new SolidBrush(fill))
             graphics.FillPath(brush, path);
 
         using var font = UiFont(10f, FontStyle.Bold);
         TextRenderer.DrawText(graphics, "GO", font, bounds, text,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            RowTextFlags | TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
     /// <summary>Index of the row whose GO button is under the mouse, or -1.</summary>
@@ -983,7 +1001,7 @@ public sealed class MainForm : Form
         int index = _rundownList.IndexFromPoint(point);
         if (index < 0 || index >= _rundownList.Items.Count)
             return -1;
-        return RundownRowLayout.HitsGoButton(_rundownList.GetItemRectangle(index), point) ? index : -1;
+        return RundownRowLayout.HitsGoButton(_rundownList.GetItemRectangle(index), point, DisplayScale) ? index : -1;
     }
 
     private void RundownListMouseClick(object? sender, MouseEventArgs e)
@@ -1152,22 +1170,7 @@ public sealed class MainForm : Form
         Color? backColor = null,
         string? toolTipText = null)
     {
-        var button = new RoundedButton
-        {
-            Text = text,
-            Width = width > 0 ? width : 100,
-            Height = height > 0 ? height : 38,
-            Margin = new Padding(3),
-            Padding = new Padding(3, 0, 3, 0),
-            Font = UiFont(9f, FontStyle.Bold),
-            BackColor = backColor ?? ButtonColor,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
-            Cursor = Cursors.Hand,
-            UseVisualStyleBackColor = false,
-            CornerRadius = 7,
-            BorderColor = BorderColor
-        };
+        var button = CreateButton(text, width > 0 ? width : 100, height > 0 ? height : 38, backColor);
         button.Click += (_, _) => action();
 
         if (!string.IsNullOrWhiteSpace(toolTipText))
